@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildDeliveryUrl } from "@/lib/cloudinary";
+import { buildDeliveryUrl, buildPrivateDownloadUrl } from "@/lib/cloudinary";
 import {
   getRecord,
   purgeFileSession,
@@ -29,21 +29,27 @@ export async function GET(
 
   const candidateUrls = [
     file.secureUrl,
-    buildDeliveryUrl(file.publicId, file.resourceType, file.format),
+    buildDeliveryUrl(file.publicId, file.resourceType, file.format, false),
+    buildDeliveryUrl(file.publicId, file.resourceType, file.format, true),
+    buildPrivateDownloadUrl(file.publicId, file.resourceType, file.format),
   ].filter((u, i, arr) => Boolean(u) && arr.indexOf(u) === i);
 
   let upstream: Response | null = null;
+  let lastStatus = 0;
   for (const url of candidateUrls) {
-    const attempt = await fetch(url);
+    const attempt = await fetch(url, { cache: "no-store" });
     if (attempt.ok && attempt.body) {
       upstream = attempt;
       break;
     }
+    lastStatus = attempt.status;
   }
 
   if (!upstream || !upstream.body) {
     return NextResponse.json(
-      { error: "Unable to retrieve file from storage." },
+      {
+        error: `Unable to retrieve file from storage (provider returned ${lastStatus || "no response"}).`,
+      },
       { status: 502 }
     );
   }

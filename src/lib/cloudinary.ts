@@ -58,15 +58,28 @@ export function createUploadSignature(publicId: string) {
 export function buildDeliveryUrl(
   publicId: string,
   resourceType: "image" | "video" | "raw" = "raw",
-  explicitFormat?: string
+  explicitFormat?: string,
+  signed = false
 ): string {
   const c = getCloudinary();
   return c.url(publicId, {
     resource_type: resourceType,
     type: "upload",
     secure: true,
-    sign_url: false,
+    sign_url: signed,
     ...(explicitFormat ? { format: explicitFormat } : {}),
+  });
+}
+
+export function buildPrivateDownloadUrl(
+  publicId: string,
+  resourceType: "image" | "video" | "raw" = "raw",
+  explicitFormat?: string
+): string {
+  const c = getCloudinary();
+  return c.utils.private_download_url(publicId, explicitFormat || "", {
+    resource_type: resourceType,
+    type: "upload",
   });
 }
 
