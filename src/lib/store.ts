@@ -51,11 +51,43 @@ export interface P2PSession {
   expiresAt: number;
 }
 
-// ponytail: in-memory fallback lets local dev & P2P/Notes work before Cloudinary keys are added
 const globalStore = globalThis as typeof globalThis & {
   __ephemeralStore?: Map<string, string>;
 };
 const memoryStore = (globalStore.__ephemeralStore ??= new Map<string, string>());
+
+function getRedisConfig() {
+  const url = (
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    ""
+  ).trim();
+  const token = (
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    ""
+  ).trim();
+  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+}
+
+async function redisCmd(args: (string | number)[]): Promise<unknown> {
+  const cfg = getRedisConfig();
+  if (!cfg) return null;
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(args),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Redis error ${res.status}`);
+  }
+  const json = (await res.json()) as { result?: unknown };
+  return json.result ?? null;
+}
 
 function metaPublicId(kind: RecordKind, key: string): string {
   const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -68,6 +100,13 @@ export async function putRecord<T extends { expiresAt: number }>(
   data: T
 ): Promise<void> {
   const serialized = JSON.stringify(data);
+
+  if (getRedisConfig()) {
+    const ttlSec = Math.max(1, Math.ceil((data.expiresAt - Date.now()) / 1000));
+    await redisCmd(["SET", `dd:${kind}:${key}`, serialized, "EX", ttlSec]);
+    return;
+  }
+
   if (!isCloudinaryConfigured()) {
     memoryStore.set(`${kind}:${key}`, serialized);
     return;
@@ -91,7 +130,10 @@ export async function getRecord<T extends { expiresAt: number }>(
 ): Promise<T | null> {
   let raw: string | null = null;
 
-  if (!isCloudinaryConfigured()) {
+  if (getRedisConfig()) {
+    const result = await redisCmd(["GET", `dd:${kind}:${key}`]);
+    raw = typeof result === "string" ? result : null;
+  } else if (!isCloudinaryConfigured()) {
     raw = memoryStore.get(`${kind}:${key}`) ?? null;
   } else {
     const c = getCloudinary();
@@ -120,6 +162,10 @@ export async function getRecord<T extends { expiresAt: number }>(
 }
 
 export async function deleteRecord(kind: RecordKind, key: string): Promise<void> {
+  if (getRedisConfig()) {
+    await redisCmd(["DEL", `dd:${kind}:${key}`]);
+    return;
+  }
   if (!isCloudinaryConfigured()) {
     memoryStore.delete(`${kind}:${key}`);
     return;

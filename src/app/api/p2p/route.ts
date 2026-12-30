@@ -52,6 +52,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ code, expiresAt });
   } catch (err) {
     console.error("[P2P] Create error:", err);
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("missing permissions")) {
+      return NextResponse.json(
+        {
+          error:
+            "Cloudinary API key is missing upload (create) permission. Update CLOUDINARY_API_KEY / SECRET in Vercel.",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to create P2P transfer room." },
       { status: 500 }

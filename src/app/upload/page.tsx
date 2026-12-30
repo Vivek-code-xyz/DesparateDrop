@@ -120,14 +120,29 @@ function UploadWorkbench() {
         formData.append("signature", signData.signature);
         formData.append("folder", signData.folder);
         formData.append("public_id", signData.publicId);
+        if (signData.uploadPreset) {
+          formData.append("upload_preset", signData.uploadPreset);
+        }
+
+        const resourceType = file.type.startsWith("image/")
+          ? "image"
+          : file.type.startsWith("video/")
+            ? "video"
+            : "raw";
 
         const cloudRes = await fetch(
-          `https://api.cloudinary.com/v1_1/${signData.cloudName}/auto/upload`,
+          `https://api.cloudinary.com/v1_1/${signData.cloudName}/${resourceType}/upload`,
           { method: "POST", body: formData }
         );
         const cloudData = await cloudRes.json();
         if (!cloudRes.ok) {
-          throw new Error(cloudData?.error?.message || `Failed to upload ${file.name}.`);
+          const rawMsg = cloudData?.error?.message || `Failed to upload ${file.name}.`;
+          if (rawMsg.includes("missing permissions")) {
+            throw new Error(
+              "Cloudinary API key is missing upload (create) permission. Use an Admin/Upload API key in Vercel Environment Variables."
+            );
+          }
+          throw new Error(rawMsg);
         }
 
         uploadedItems.push({

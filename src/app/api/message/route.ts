@@ -39,6 +39,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id, expiresAt, destroyOnRead });
   } catch (err) {
     console.error("[Message] Create error:", err);
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("missing permissions")) {
+      return NextResponse.json(
+        {
+          error:
+            "Cloudinary API key is missing upload (create) permission. Update CLOUDINARY_API_KEY / SECRET in Vercel.",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to create secret note." },
       { status: 500 }

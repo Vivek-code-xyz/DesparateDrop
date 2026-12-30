@@ -1,22 +1,26 @@
 import { v2 as cloudinary } from "cloudinary";
 
+function env(name: string): string {
+  return (process.env[name] || "").trim();
+}
+
 export function isCloudinaryConfigured(): boolean {
   return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
+    env("CLOUDINARY_CLOUD_NAME") &&
+      env("CLOUDINARY_API_KEY") &&
+      env("CLOUDINARY_API_SECRET")
   );
 }
 
 export function getCloudinaryFolder(): string {
-  return process.env.CLOUDINARY_FOLDER || "desperatedrop";
+  return env("CLOUDINARY_FOLDER") || "desperatedrop";
 }
 
 export function getCloudinary() {
   cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
+    cloud_name: env("CLOUDINARY_CLOUD_NAME"),
+    api_key: env("CLOUDINARY_API_KEY"),
+    api_secret: env("CLOUDINARY_API_SECRET"),
     secure: true,
   });
   return cloudinary;
@@ -26,16 +30,18 @@ export function createUploadSignature(publicId: string) {
   const c = getCloudinary();
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = getCloudinaryFolder();
+  const uploadPreset = env("CLOUDINARY_UPLOAD_PRESET");
 
-  const paramsToSign = {
+  const paramsToSign: Record<string, string | number> = {
     folder,
     public_id: publicId,
     timestamp,
+    ...(uploadPreset ? { upload_preset: uploadPreset } : {}),
   };
 
   const signature = c.utils.api_sign_request(
     paramsToSign,
-    process.env.CLOUDINARY_API_SECRET!
+    env("CLOUDINARY_API_SECRET")
   );
 
   return {
@@ -43,8 +49,9 @@ export function createUploadSignature(publicId: string) {
     timestamp,
     folder,
     publicId,
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME!,
-    apiKey: process.env.CLOUDINARY_API_KEY!,
+    ...(uploadPreset ? { uploadPreset } : {}),
+    cloudName: env("CLOUDINARY_CLOUD_NAME"),
+    apiKey: env("CLOUDINARY_API_KEY"),
   };
 }
 
