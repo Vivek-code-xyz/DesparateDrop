@@ -9,7 +9,26 @@ import { ToolHeader } from "@/components/ToolHeader";
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun2.l.google.com:19302" },
 ];
+
+function waitForIceGathering(pc: RTCPeerConnection, timeoutMs = 1500): Promise<void> {
+  if (pc.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      pc.removeEventListener("icegatheringstatechange", onChange);
+      resolve();
+    }, timeoutMs);
+    const onChange = () => {
+      if (pc.iceGatheringState === "complete") {
+        window.clearTimeout(timer);
+        pc.removeEventListener("icegatheringstatechange", onChange);
+        resolve();
+      }
+    };
+    pc.addEventListener("icegatheringstatechange", onChange);
+  });
+}
 
 type P2PStage = "Waiting" | "Connecting" | "Connected" | "Transferring" | "Done";
 
@@ -30,6 +49,7 @@ export default function P2PReceivePage({
 
   useEffect(() => {
     let active = true;
+    let pollId: number | null = null;
 
     const connect = async () => {
       try {
@@ -50,6 +70,12 @@ export default function P2PReceivePage({
         pcRef.current = pc;
         setStage("Connecting");
 
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === "failed" && active) {
+            setError("Peer connection failed (firewall/NAT). Ask the sender to retry or use Remote drop.");
+          }
+        };
+
         pc.onicecandidate = (ev) => {
           if (!ev.candidate) return;
           fetch("/api/p2p", {
@@ -63,6 +89,10 @@ export default function P2PReceivePage({
         };
 
         pc.ondatachannel = (ev) => {
+          if (pollId) {
+            window.clearInterval(pollId);
+            pollId = null;
+          }
           const channel = ev.channel;
           channel.binaryType = "arraybuffer";
 
@@ -122,19 +152,44 @@ export default function P2PReceivePage({
         };
 
         await pc.setRemoteDescription(new RTCSessionDescription(room.offer));
+        let appliedSenderCandidates = 0;
         if (Array.isArray(room.senderCandidates)) {
           for (const cand of room.senderCandidates) {
-            await pc.addIceCandidate(new RTCIceCandidate(cand));
+            appliedSenderCandidates += 1;
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
           }
         }
 
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
+        // Embed local LAN (host) + STUN candidates directly into answer.sdp
+        await waitForIceGathering(pc, 1500);
+
         await fetch("/api/p2p", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code, answer }),
+          body: JSON.stringify({ code, answer: pc.localDescription ?? answer }),
         });
+
+        // Keep polling for any late sender ICE candidates until connected
+        pollId = window.setInterval(async () => {
+          try {
+            const pRes = await fetch(`/api/p2p?code=${encodeURIComponent(code)}`, {
+              cache: "no-store",
+            });
+            if (!pRes.ok) return;
+            const latest = await pRes.json();
+            if (Array.isArray(latest.senderCandidates)) {
+              while (appliedSenderCandidates < latest.senderCandidates.length) {
+                const cand = latest.senderCandidates[appliedSenderCandidates];
+                appliedSenderCandidates += 1;
+                await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+              }
+            }
+          } catch {
+            // ignore
+          }
+        }, 1200);
       } catch (err) {
         if (active) {
           setError(err instanceof Error ? err.message : "Failed to join P2P room.");
@@ -145,6 +200,7 @@ export default function P2PReceivePage({
     connect();
     return () => {
       active = false;
+      if (pollId) window.clearInterval(pollId);
       pcRef.current?.close();
     };
   }, [code]);

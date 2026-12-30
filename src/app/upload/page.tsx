@@ -13,10 +13,31 @@ import { formatBytes, getFileBadgeStyle } from "@/lib/format";
 const MAX_FILES = Number(process.env.NEXT_PUBLIC_MAX_FILES || 5);
 const MAX_SIZE_MB = Number(process.env.NEXT_PUBLIC_MAX_FILE_SIZE_MB || 60);
 const CHUNK_SIZE = 16 * 1024;
+const CLOUD_CHUNK_SIZE = 6 * 1024 * 1024; // 6 MB chunks for Cloudinary >10 MB uploads
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun2.l.google.com:19302" },
 ];
+
+// Gather local LAN (host) + STUN candidates into localDescription before signaling
+function waitForIceGathering(pc: RTCPeerConnection, timeoutMs = 1500): Promise<void> {
+  if (pc.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      pc.removeEventListener("icegatheringstatechange", onChange);
+      resolve();
+    }, timeoutMs);
+    const onChange = () => {
+      if (pc.iceGatheringState === "complete") {
+        window.clearTimeout(timer);
+        pc.removeEventListener("icegatheringstatechange", onChange);
+        resolve();
+      }
+    };
+    pc.addEventListener("icegatheringstatechange", onChange);
+  });
+}
 
 type Mode = "remote" | "p2p";
 type P2PStage = "Waiting" | "Connecting" | "Connected" | "Transferring" | "Done";
@@ -113,36 +134,84 @@ function UploadWorkbench() {
         const signData = await signRes.json();
         if (!signRes.ok) throw new Error(signData?.error || "Failed to sign upload.");
 
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("api_key", signData.apiKey);
-        formData.append("timestamp", String(signData.timestamp));
-        formData.append("signature", signData.signature);
-        formData.append("folder", signData.folder);
-        formData.append("public_id", signData.publicId);
-        if (signData.uploadPreset) {
-          formData.append("upload_preset", signData.uploadPreset);
-        }
-
         const resourceType = file.type.startsWith("image/")
           ? "image"
           : file.type.startsWith("video/")
             ? "video"
             : "raw";
 
-        const cloudRes = await fetch(
-          `https://api.cloudinary.com/v1_1/${signData.cloudName}/${resourceType}/upload`,
-          { method: "POST", body: formData }
-        );
-        const cloudData = await cloudRes.json();
-        if (!cloudRes.ok) {
-          const rawMsg = cloudData?.error?.message || `Failed to upload ${file.name}.`;
-          if (rawMsg.includes("missing permissions")) {
-            throw new Error(
-              "Cloudinary API key is missing upload (create) permission. Use an Admin/Upload API key in Vercel Environment Variables."
+        const uploadUrl = `https://api.cloudinary.com/v1_1/${signData.cloudName}/${resourceType}/upload`;
+        let cloudData: Record<string, unknown> = {};
+
+        if (file.size <= CLOUD_CHUNK_SIZE) {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("api_key", signData.apiKey);
+          formData.append("timestamp", String(signData.timestamp));
+          formData.append("signature", signData.signature);
+          formData.append("folder", signData.folder);
+          formData.append("public_id", signData.publicId);
+          if (signData.uploadPreset) {
+            formData.append("upload_preset", signData.uploadPreset);
+          }
+
+          const cloudRes = await fetch(uploadUrl, { method: "POST", body: formData });
+          cloudData = await cloudRes.json();
+          if (!cloudRes.ok) {
+            const rawMsg =
+              (cloudData?.error as { message?: string } | undefined)?.message ||
+              `Failed to upload ${file.name}.`;
+            if (rawMsg.includes("missing permissions")) {
+              throw new Error(
+                "Cloudinary API key is missing upload (create) permission. Use an Admin/Upload API key in Vercel Environment Variables."
+              );
+            }
+            throw new Error(rawMsg);
+          }
+        } else {
+          // Chunked upload for files > 6 MB
+          const uniqueUploadId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          const totalChunks = Math.ceil(file.size / CLOUD_CHUNK_SIZE);
+          for (let cIdx = 0; cIdx < totalChunks; cIdx += 1) {
+            const start = cIdx * CLOUD_CHUNK_SIZE;
+            const end = Math.min(file.size, start + CLOUD_CHUNK_SIZE);
+            const chunk = file.slice(start, end);
+
+            const formData = new FormData();
+            formData.append("file", chunk, file.name);
+            formData.append("api_key", signData.apiKey);
+            formData.append("timestamp", String(signData.timestamp));
+            formData.append("signature", signData.signature);
+            formData.append("folder", signData.folder);
+            formData.append("public_id", signData.publicId);
+            if (signData.uploadPreset) {
+              formData.append("upload_preset", signData.uploadPreset);
+            }
+
+            const cloudRes = await fetch(uploadUrl, {
+              method: "POST",
+              headers: {
+                "X-Unique-Upload-Id": uniqueUploadId,
+                "Content-Range": `bytes ${start}-${end - 1}/${file.size}`,
+              },
+              body: formData,
+            });
+            cloudData = await cloudRes.json();
+            if (!cloudRes.ok) {
+              const rawMsg =
+                (cloudData?.error as { message?: string } | undefined)?.message ||
+                `Failed to upload ${file.name}.`;
+              if (rawMsg.includes("10485760") || rawMsg.includes("File size too large")) {
+                throw new Error(
+                  `"${file.name}" exceeds Cloudinary's 10 MB free-plan limit. Switch to Direct P2P for large files (no size limit).`
+                );
+              }
+              throw new Error(rawMsg);
+            }
+            setUploadProgress(
+              Math.round(((i + (cIdx + 1) / totalChunks) / files.length) * 100)
             );
           }
-          throw new Error(rawMsg);
         }
 
         uploadedItems.push({
@@ -258,6 +327,13 @@ function UploadWorkbench() {
         }
       };
 
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "failed") {
+          cleanupP2P();
+          setError("Peer connection failed (firewall/NAT). Try again or use Remote drop.");
+        }
+      };
+
       channel.onopen = () => {
         if (pollRef.current) {
           window.clearInterval(pollRef.current);
@@ -271,12 +347,14 @@ function UploadWorkbench() {
 
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
+      // Embed local LAN (host) + STUN candidates directly into offer.sdp
+      await waitForIceGathering(pc, 1500);
 
       const res = await fetch("/api/p2p", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          offer,
+          offer: pc.localDescription ?? offer,
           senderCandidates: localCandidates,
           fileMeta: files.map((f) => ({
             name: f.name,
@@ -313,13 +391,13 @@ function UploadWorkbench() {
             while (appliedReceiverCandidates < room.receiverCandidates.length) {
               const cand = room.receiverCandidates[appliedReceiverCandidates];
               appliedReceiverCandidates += 1;
-              await pc.addIceCandidate(new RTCIceCandidate(cand));
+              await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
             }
           }
         } catch {
           // Keep polling
         }
-      }, 1500);
+      }, 1000);
     } catch (err) {
       cleanupP2P();
       setError(err instanceof Error ? err.message : "Failed to open P2P room.");
