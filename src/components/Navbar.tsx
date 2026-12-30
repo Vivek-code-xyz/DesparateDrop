@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
-import { DropRouterLogo } from "./DropRouterLogo";
+import { DesperateDropLogo } from "./DesperateDropLogo";
 
 const navItems = [
   { href: "/upload?mode=remote", match: "/upload", label: "Send" },
@@ -44,8 +44,8 @@ export function Navbar() {
           href="/"
           className="flex items-center gap-2.5 text-[var(--ink)] font-semibold tracking-tight text-base shrink-0"
         >
-          <DropRouterLogo className="w-7 h-7" />
-          <span>DropRouter</span>
+          <DesperateDropLogo className="w-8 h-8" />
+          <span>DesperateDrop</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-6">
@@ -58,7 +58,7 @@ export function Navbar() {
                 href={item.href}
                 className={`text-sm font-medium transition-colors duration-150 ${
                   active
-                    ? "text-[var(--accent)]"
+                    ? "text-[var(--accent-text)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]"
                 }`}
               >
@@ -73,7 +73,7 @@ export function Navbar() {
             type="button"
             onClick={(e) => toggleTheme(e)}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="w-9 h-9 rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--input-border)] flex items-center justify-center transition-colors duration-150 cursor-pointer"
+            className="w-11 h-11 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--input-border)] flex items-center justify-center transition-colors duration-150 cursor-pointer"
           >
             {theme === "dark" ? (
               <Sun className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
@@ -87,7 +87,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
             aria-expanded={mobileOpen}
-            className="md:hidden w-9 h-9 rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            className="md:hidden w-11 h-11 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
           >
             {mobileOpen ? (
               <X className="w-4 h-4" strokeWidth={1.5} />

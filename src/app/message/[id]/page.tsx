@@ -4,15 +4,14 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ArrowLeft,
   Check,
   CheckCircle2,
   Copy,
   Eye,
-  Loader2,
   Trash2,
 } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
+import { ToolHeader } from "@/components/ToolHeader";
 import { copyToClipboard } from "@/lib/format";
 
 interface NoteData {
@@ -128,30 +127,16 @@ export default function MessageViewPage({
 
   return (
     <div data-tool="note" className="panel-enter relative w-full space-y-8">
-      <div className="relative overflow-hidden flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5 pt-2">
-        <span className="decor-word" aria-hidden="true">
-          SEALED
-        </span>
-        <div className="relative z-10 flex items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            <span>Back</span>
-          </Link>
-          <span className="text-[var(--hairline)]">/</span>
-          <h1 className="text-[32px] sm:text-[48px] font-bold tracking-[-0.025em]">
-            Secret note
-          </h1>
-        </div>
-        <div className="relative z-10">
+      <ToolHeader
+        title="Secret note"
+        decor="SEALED"
+        right={
           <CountdownTimer
             expiresAt={note.expiresAt}
             onExpire={() => setError("This note has expired.")}
           />
-        </div>
-      </div>
+        }
+      />
 
       {!revealed ? (
         <div className="max-w-lg rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-4 shadow-[var(--shadow-1)]">

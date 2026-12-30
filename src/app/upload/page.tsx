@@ -1,18 +1,13 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Loader2,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { FileDropZone } from "@/components/FileDropZone";
 import { FileTileGrid } from "@/components/FileTileGrid";
 import { CodeTicket } from "@/components/CodeTicket";
 import { CountdownTimer } from "@/components/CountdownTimer";
+import { ToolHeader } from "@/components/ToolHeader";
 import { formatBytes, getFileBadgeStyle } from "@/lib/format";
 
 const MAX_FILES = Number(process.env.NEXT_PUBLIC_MAX_FILES || 5);
@@ -228,7 +223,7 @@ function UploadWorkbench() {
     try {
       const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
       pcRef.current = pc;
-      const channel = pc.createDataChannel("droprouter", { ordered: true });
+      const channel = pc.createDataChannel("desperatedrop", { ordered: true });
       const localCandidates: RTCIceCandidateInit[] = [];
       let roomCode = "";
       let appliedAnswer = false;
@@ -318,182 +313,178 @@ function UploadWorkbench() {
 
   const stages: P2PStage[] = ["Waiting", "Connecting", "Connected", "Transferring", "Done"];
   const activePercent = mode === "remote" ? uploadProgress : p2pProgress;
-  const isTransferring = uploading || (p2pRoom !== null && p2pStage !== "Done");
 
   return (
     <div
       data-tool={mode === "p2p" ? "p2p" : "send"}
-      className="panel-enter relative w-full space-y-6"
+      className="panel-enter max-w-[820px] w-full mx-auto space-y-6"
     >
-      <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5 pt-2">
-        <span className="decor-word" aria-hidden="true">
-          {mode === "p2p" ? "DIRECT" : "SEND"}
-        </span>
-
-        <div className="relative z-10 flex items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            <span>Back</span>
-          </Link>
-          <span className="text-[var(--hairline)]">/</span>
-          <h1 className="text-[32px] sm:text-[48px] font-bold tracking-[-0.025em]">
-            {mode === "remote" ? "Send files" : "Direct P2P"}
-          </h1>
-        </div>
-
-        {!remoteSession && !p2pRoom && (
-          <div
-            role="tablist"
-            aria-label="Transfer route"
-            className="relative z-10 inline-flex p-1 rounded-[6px] bg-[var(--raised)] border border-[var(--hairline)] self-start sm:self-auto"
-          >
-            {(["remote", "p2p"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                onClick={() => {
-                  setMode(m);
-                  setError(null);
-                }}
-                className={`px-3.5 py-1.5 rounded-[4px] text-sm font-medium transition-colors duration-150 cursor-pointer ${
-                  mode === m
-                    ? "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-1)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {m === "remote" ? "Remote drop" : "Direct P2P"}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Upper information bar */}
-      <div className="rounded-[8px] border border-[var(--hairline)] bg-[var(--raised)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
-        {mode === "remote" ? (
-          <>
-            <span>Up to {MAX_FILES} files, {MAX_SIZE_MB} MB each</span>
-            <span className="font-[family-name:var(--font-mono)]">
-              7 min TTL · Proxied download · Auto-purges on claim
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="text-[var(--ink)] font-medium">
-              Keep this tab open until the transfer finishes.
-            </span>
-            <span className="font-[family-name:var(--font-mono)]">
-              WebRTC RTCDataChannel · Zero cloud storage
-            </span>
-          </>
-        )}
-      </div>
-
-      <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 space-y-4">
-          {remoteSession ? (
-            <div className="space-y-4">
-              <CodeTicket link={remoteSession.shareUrl} code={remoteSession.code} />
-              <div className="flex items-center justify-between pt-2">
-                <CountdownTimer
-                  expiresAt={remoteSession.expiresAt}
-                  onExpire={() => setRemoteSession(null)}
-                />
+      <ToolHeader
+        title={mode === "remote" ? "Send files" : "Direct P2P"}
+        subtitle={
+          mode === "remote"
+            ? `Up to ${MAX_FILES} files, ${MAX_SIZE_MB} MB each. Expires in 7 minutes or once claimed.`
+            : "Stream directly between browsers over WebRTC. Keep this tab open until finished."
+        }
+        right={
+          !remoteSession && !p2pRoom ? (
+            <div
+              role="tablist"
+              aria-label="Transfer route"
+              className="inline-flex p-1 rounded-full bg-[var(--surface)] border border-[var(--hairline)]"
+            >
+              {(["remote", "p2p"] as const).map((m) => (
                 <button
+                  key={m}
                   type="button"
-                  onClick={() => setRemoteSession(null)}
-                  className="h-10 px-4 rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] text-sm font-medium hover:border-[var(--input-border)] cursor-pointer"
-                >
-                  New drop
-                </button>
-              </div>
-            </div>
-          ) : p2pRoom ? (
-            <div className="space-y-4">
-              <CodeTicket link={p2pRoom.shareUrl} code={p2pRoom.code} />
-
-              <div className="rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2 text-xs font-[family-name:var(--font-mono)]">
-                  <span>SENDER</span>
-                  <div className="flex-1 h-1.5 mx-3 rounded-[2px] bg-[var(--raised)] overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--accent)] transition-transform duration-150 origin-left"
-                      style={{
-                        transform: `scaleX(${
-                          p2pStage === "Transferring" || p2pStage === "Done"
-                            ? p2pProgress / 100
-                            : (stages.indexOf(p2pStage) + 1) / stages.length
-                        })`,
-                      }}
-                    />
-                  </div>
-                  <span>RECEIVER</span>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
-                  <span>
-                    Status: <strong className="text-[var(--ink)]">{p2pStage}</strong>
-                  </span>
-                  <span className="font-[family-name:var(--font-mono)]">{p2pProgress}%</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <CountdownTimer expiresAt={p2pRoom.expiresAt} />
-                <button
-                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
                   onClick={() => {
-                    cleanupP2P(p2pRoom.code);
-                    setP2PRoom(null);
-                    setFiles([]);
-                    setFileStates([]);
+                    setMode(m);
+                    setError(null);
                   }}
-                  className="h-10 px-4 rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] text-sm font-medium hover:border-[var(--input-border)] cursor-pointer"
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer ${
+                    mode === m
+                      ? "bg-[var(--accent)] text-white shadow-[var(--shadow-1)]"
+                      : "text-[var(--muted)] hover:text-[var(--ink)]"
+                  }`}
                 >
-                  Close room
+                  {m === "remote" ? "Remote drop" : "Direct P2P"}
                 </button>
-              </div>
+              ))}
             </div>
-          ) : (
-            <div className="rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-5 shadow-[var(--shadow-1)]">
-              <FileDropZone
-                onFilesAdded={handleFilesAdded}
-                maxFiles={MAX_FILES}
-                maxSizeMb={MAX_SIZE_MB}
-                subtitle={
-                  mode === "remote"
-                    ? `Up to ${MAX_FILES} files, ${MAX_SIZE_MB} MB each`
-                    : "Any file size, streamed live between browsers"
-                }
+          ) : undefined
+        }
+      />
+
+      {remoteSession ? (
+        <div className="space-y-5">
+          <CodeTicket link={remoteSession.shareUrl} code={remoteSession.code} />
+          <div className="flex items-center justify-between">
+            <CountdownTimer
+              expiresAt={remoteSession.expiresAt}
+              onExpire={() => setRemoteSession(null)}
+            />
+            <button
+              type="button"
+              onClick={() => setRemoteSession(null)}
+              className="h-10 px-5 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)] text-sm font-medium hover:border-[var(--input-border)] cursor-pointer"
+            >
+              Send more files
+            </button>
+          </div>
+        </div>
+      ) : p2pRoom ? (
+        <div className="space-y-5">
+          <CodeTicket link={p2pRoom.shareUrl} code={p2pRoom.code} />
+
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 text-xs font-[family-name:var(--font-mono)]">
+              <span>SENDER</span>
+              <div className="flex-1 h-1.5 mx-3 rounded-full bg-[var(--raised)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--accent)] transition-transform duration-150 origin-left"
+                  style={{
+                    transform: `scaleX(${
+                      p2pStage === "Transferring" || p2pStage === "Done"
+                        ? p2pProgress / 100
+                        : (stages.indexOf(p2pStage) + 1) / stages.length
+                    })`,
+                  }}
+                />
+              </div>
+              <span>RECEIVER</span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+              <span>
+                Status: <strong className="text-[var(--ink)]">{p2pStage}</strong>
+              </span>
+              <span className="font-[family-name:var(--font-mono)]">{p2pProgress}%</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <CountdownTimer expiresAt={p2pRoom.expiresAt} />
+            <button
+              type="button"
+              onClick={() => {
+                cleanupP2P(p2pRoom.code);
+                setP2PRoom(null);
+                setFiles([]);
+                setFileStates([]);
+              }}
+              className="h-10 px-5 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)] text-sm font-medium hover:border-[var(--input-border)] cursor-pointer"
+            >
+              Close room
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <FileDropZone
+            onFilesAdded={handleFilesAdded}
+            compact={files.length > 0}
+            subtitle={
+              mode === "remote"
+                ? "Select up to 5 files (60 MB max each)"
+                : "Select any files to stream peer-to-peer"
+            }
+          />
+
+          {files.length > 0 && (
+            <div className="space-y-5">
+              <FileTileGrid
+                items={files.map((f, idx) => ({
+                  name: f.name,
+                  size: f.size,
+                  mimeType: f.type,
+                  status:
+                    fileStates[idx] === "active"
+                      ? "uploading"
+                      : fileStates[idx] === "done"
+                        ? "done"
+                        : "idle",
+                }))}
+                onRemove={uploading ? undefined : handleRemoveFile}
               />
 
-              {files.length > 0 && (
-                <div className="space-y-3">
-                  <FileTileGrid
-                    items={files.map((f, idx) => ({
-                      name: f.name,
-                      size: f.size,
-                      mimeType: f.type,
-                      status:
-                        fileStates[idx] === "active"
-                          ? "uploading"
-                          : fileStates[idx] === "done"
-                            ? "done"
-                            : "idle",
-                    }))}
-                    onRemove={uploading ? undefined : handleRemoveFile}
-                  />
-
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--hairline)] text-[13px] text-[var(--muted)] font-[family-name:var(--font-mono)]">
-                    <span>
-                      {files.length} file{files.length > 1 ? "s" : ""}
+              {uploading && (
+                <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-4 space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium text-[var(--ink)]">
+                      Uploading files...
                     </span>
-                    <span>Total {formatBytes(totalSize)}</span>
+                    <span className="font-[family-name:var(--font-mono)] text-[var(--accent-text)]">
+                      {activePercent}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[var(--raised)] overflow-hidden">
+                    <div
+                      className="h-full bg-[var(--accent)] transition-transform duration-150 origin-left"
+                      style={{ transform: `scaleX(${activePercent / 100})` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {files.map((file, idx) => {
+                      const badge = getFileBadgeStyle(file.name, file.type);
+                      const state = fileStates[idx] || "queued";
+                      return (
+                        <span
+                          key={`${file.name}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--hairline)] bg-[var(--raised)] text-xs"
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: badge.bg }}
+                          />
+                          <span className="truncate max-w-[140px]">{file.name}</span>
+                          {state === "done" && (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--success)]" />
+                          )}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -501,7 +492,7 @@ function UploadWorkbench() {
               {error && (
                 <div
                   role="alert"
-                  className="text-sm text-[var(--danger)] flex items-center justify-between gap-3"
+                  className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-4 py-3 text-sm text-[var(--danger)] flex items-center justify-between gap-3"
                 >
                   <span className="inline-flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
@@ -522,12 +513,21 @@ function UploadWorkbench() {
                 </div>
               )}
 
-              {files.length > 0 && (
+              <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="text-sm text-[var(--muted)]">
+                  <span className="font-semibold text-[var(--ink)]">
+                    {files.length} file{files.length > 1 ? "s" : ""}
+                  </span>{" "}
+                  <span className="font-[family-name:var(--font-mono)]">
+                    ({formatBytes(totalSize)})
+                  </span>
+                </div>
+
                 <button
                   type="button"
                   disabled={uploading}
                   onClick={mode === "remote" ? handleRemoteUpload : handleStartP2P}
-                  className="btn-primary w-full h-11 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="btn-primary w-full sm:w-auto h-11 px-6 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {uploading ? (
                     <>
@@ -535,123 +535,26 @@ function UploadWorkbench() {
                       <span>Uploading...</span>
                     </>
                   ) : mode === "remote" ? (
-                    <span>Create ticket</span>
+                    <span>Create drop link</span>
                   ) : (
                     <span>Open P2P room</span>
                   )}
                 </button>
-              )}
+              </div>
+            </div>
+          )}
+
+          {files.length === 0 && error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-4 py-3 text-sm text-[var(--danger)] flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>{error}</span>
             </div>
           )}
         </div>
-
-        {/* Right side: Live Transfer & File Tag Inspector */}
-        <aside className="lg:col-span-4 rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-5 space-y-4 shadow-[var(--shadow-1)]">
-          <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
-            <span className="text-[13px] font-medium font-[family-name:var(--font-mono)] uppercase tracking-[0.08em] text-[var(--ink)]">
-              Transfer queue
-            </span>
-            <span className="text-xs font-[family-name:var(--font-mono)] text-[var(--accent)]">
-              {remoteSession
-                ? "READY"
-                : p2pRoom
-                  ? p2pStage.toUpperCase()
-                  : isTransferring
-                    ? `${activePercent}%`
-                    : `${files.length} SELECTED`}
-            </span>
-          </div>
-
-          {(isTransferring || uploadProgress > 0 || p2pProgress > 0) && (
-            <div className="relative overflow-hidden rounded-[6px] border border-[var(--hairline)] bg-[var(--raised)] p-3 space-y-2">
-              {isTransferring && (
-                <div
-                  aria-hidden="true"
-                  className="scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/4"
-                  style={{
-                    background:
-                      "linear-gradient(90deg, transparent, var(--accent), transparent)",
-                    opacity: 0.22,
-                  }}
-                />
-              )}
-              <div className="relative flex justify-between text-xs text-[var(--muted)]">
-                <span>{mode === "remote" ? "Cloud upload" : "Peer stream"}</span>
-                <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
-                  {activePercent}%
-                </span>
-              </div>
-              <div className="relative h-1.5 w-full rounded-[2px] bg-[var(--surface)] overflow-hidden">
-                <div
-                  className="h-full bg-[var(--accent)] transition-transform duration-150 origin-left"
-                  style={{ transform: `scaleX(${activePercent / 100})` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {files.length === 0 ? (
-            <p className="text-sm text-[var(--muted)] py-2">
-              {remoteSession
-                ? "Ticket issued. Share the 6-digit code or QR on the left."
-                : "Add files to inspect tags, sizes, and live upload progress here."}
-            </p>
-          ) : (
-            <ul className="divide-y divide-[var(--hairline)]">
-              {files.map((file, idx) => {
-                const state = fileStates[idx] || "queued";
-                const badge = getFileBadgeStyle(file.name, file.type);
-                return (
-                  <li key={`${file.name}-${idx}`} className="py-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold font-[family-name:var(--font-mono)] shrink-0"
-                          style={{ backgroundColor: badge.bg, color: badge.fg }}
-                        >
-                          {badge.tag}
-                        </span>
-                        <span className="text-xs font-medium truncate text-[var(--ink)]">
-                          {file.name}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-[family-name:var(--font-mono)] text-[var(--muted)] shrink-0">
-                        {formatBytes(file.size)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-1 rounded-[2px] bg-[var(--raised)] overflow-hidden">
-                        <div
-                          className="h-full transition-transform duration-150 origin-left"
-                          style={{
-                            backgroundColor:
-                              state === "done" ? "var(--success)" : "var(--accent)",
-                            transform: `scaleX(${
-                              state === "done" ? 1 : state === "active" ? 0.55 : 0
-                            })`,
-                          }}
-                        />
-                      </div>
-                      <span className="text-[10px] font-[family-name:var(--font-mono)] text-[var(--muted)] w-14 text-right">
-                        {state === "done" ? (
-                          <span className="inline-flex items-center gap-1 text-[var(--success)]">
-                            <CheckCircle2 className="w-3 h-3" /> Done
-                          </span>
-                        ) : state === "active" ? (
-                          "Sending"
-                        ) : (
-                          "Queued"
-                        )}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
-      </div>
+      )}
     </div>
   );
 }

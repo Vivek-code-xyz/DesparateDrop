@@ -22,7 +22,7 @@ export function FileOrbitWheel() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none select-none fixed right-[-280px] sm:right-[-240px] top-1/2 -translate-y-1/2 w-[520px] h-[520px] sm:w-[600px] sm:h-[600px] z-0 opacity-[0.14]"
+      className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[580px] h-[580px] scale-[0.62] min-[420px]:scale-[0.75] sm:scale-100 z-0 opacity-[0.16]"
     >
       <div className="orbit-wheel relative w-full h-full rounded-full border border-dashed border-[var(--hairline)]">
         {SAMPLE_FILES.map((name, idx) => {
@@ -33,7 +33,7 @@ export function FileOrbitWheel() {
               key={name}
               className="absolute left-1/2 top-1/2 -ml-8 -mt-10"
               style={{
-                transform: `rotate(${angle}deg) translateY(-250px) rotate(-${angle}deg)`,
+                transform: `rotate(${angle}deg) translateY(-255px) rotate(-${angle}deg)`,
               }}
             >
               <div className="orbit-item scale-75">

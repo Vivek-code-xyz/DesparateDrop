@@ -9,10 +9,11 @@ import {
   CloudUpload,
   Database,
   FileText,
-  Layers,
   Radio,
-  Wifi,
-  WifiOff,
+  Share2,
+  ShieldCheck,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import { CodeBoxes } from "@/components/CodeBoxes";
 import { FileOrbitWheel } from "@/components/FileOrbitWheel";
@@ -42,10 +43,10 @@ function RouteIllustration({ kind }: { kind: "remote" | "p2p" | "note" }) {
   if (kind === "remote") {
     return (
       <svg viewBox="0 0 64 52" fill="none" className="w-14 h-12 shrink-0" aria-hidden="true">
-        <rect x="10" y="6" width="38" height="28" rx="5" fill="#C2410C" opacity="0.5" />
+        <rect x="10" y="6" width="38" height="28" rx="5" fill="#1557B0" opacity="0.5" />
         <path
           d="M6 16C6 13.7909 7.79086 12 10 12H22L26 16H50C52.2091 16 54 17.7909 54 20V42C54 44.2091 52.2091 46 50 46H10C7.79086 46 6 44.2091 6 42V16Z"
-          fill="#F97316"
+          fill="#1A73E8"
         />
         <path
           d="M30 35V25M30 25L26 29M30 25L34 29"
@@ -60,13 +61,13 @@ function RouteIllustration({ kind }: { kind: "remote" | "p2p" | "note" }) {
   if (kind === "p2p") {
     return (
       <svg viewBox="0 0 72 52" fill="none" className="w-16 h-12 shrink-0" aria-hidden="true">
-        <rect x="4" y="14" width="22" height="16" rx="3" fill="#F97316" />
-        <path d="M2 32H28L26 36H4L2 32Z" fill="#C2410C" />
-        <rect x="46" y="14" width="22" height="16" rx="3" fill="#64748B" />
-        <path d="M44 32H70L68 36H46L44 32Z" fill="#475569" />
+        <rect x="4" y="14" width="22" height="16" rx="3" fill="#1A73E8" />
+        <path d="M2 32H28L26 36H4L2 32Z" fill="#1557B0" />
+        <rect x="46" y="14" width="22" height="16" rx="3" fill="#5F6368" />
+        <path d="M44 32H70L68 36H46L44 32Z" fill="#3C4043" />
         <path
           d="M30 22H42M30 22L33 19M30 22L33 25M42 22L39 19M42 22L39 25"
-          stroke="#FB923C"
+          stroke="#8AB4F8"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -76,12 +77,12 @@ function RouteIllustration({ kind }: { kind: "remote" | "p2p" | "note" }) {
   }
   return (
     <svg viewBox="0 0 64 52" fill="none" className="w-14 h-12 shrink-0" aria-hidden="true">
-      <rect x="10" y="6" width="32" height="38" rx="4" fill="#FB923C" />
-      <line x1="17" y1="15" x2="35" y2="15" stroke="#7C2D12" strokeWidth="2.4" strokeLinecap="round" />
-      <line x1="17" y1="22" x2="35" y2="22" stroke="#7C2D12" strokeWidth="2.4" strokeLinecap="round" />
-      <line x1="17" y1="29" x2="28" y2="29" stroke="#7C2D12" strokeWidth="2.4" strokeLinecap="round" />
-      <rect x="34" y="24" width="20" height="18" rx="4" fill="#C2410C" stroke="#FFEDD5" strokeWidth="1.5" />
-      <path d="M39 24V20C39 17.2386 41.2386 15 44 15C46.7614 15 49 17.2386 49 20V24" stroke="#FFEDD5" strokeWidth="2" />
+      <rect x="10" y="6" width="32" height="38" rx="4" fill="#8AB4F8" />
+      <line x1="17" y1="15" x2="35" y2="15" stroke="#1557B0" strokeWidth="2.4" strokeLinecap="round" />
+      <line x1="17" y1="22" x2="35" y2="22" stroke="#1557B0" strokeWidth="2.4" strokeLinecap="round" />
+      <line x1="17" y1="29" x2="28" y2="29" stroke="#1557B0" strokeWidth="2.4" strokeLinecap="round" />
+      <rect x="34" y="24" width="20" height="18" rx="4" fill="#1A73E8" stroke="#E8F0FE" strokeWidth="1.5" />
+      <path d="M39 24V20C39 17.2386 41.2386 15 44 15C46.7614 15 49 17.2386 49 20V24" stroke="#E8F0FE" strokeWidth="2" />
       <circle cx="44" cy="33" r="2" fill="#FFFFFF" />
     </svg>
   );
@@ -97,10 +98,8 @@ const routes = [
     summary:
       "Async handoff backed by signed temporary storage. Best when the receiver is offline.",
     specs: [
-      { icon: Layers, label: "Limit", value: "5 files, 60 MB each", tone: "neutral" as const },
-      { icon: Clock, label: "Lifetime", value: "7 min or 1 claim", tone: "neutral" as const },
-      { icon: Database, label: "Storage", value: "Temporary Cloudinary", tone: "neutral" as const },
-      { icon: WifiOff, label: "Both online", value: "No", tone: "no" as const },
+      { label: "Limit", value: "5 files, 60 MB each" },
+      { label: "Lifetime", value: "7 min or 1 claim" },
     ],
   },
   {
@@ -112,10 +111,8 @@ const routes = [
     summary:
       "Encrypted browser-to-browser stream over WebRTC. Zero cloud file storage.",
     specs: [
-      { icon: Layers, label: "Limit", value: "Unlimited size", tone: "neutral" as const },
-      { icon: Clock, label: "Lifetime", value: "10 min room", tone: "neutral" as const },
-      { icon: Database, label: "Storage", value: "None (RTCDataChannel)", tone: "neutral" as const },
-      { icon: Wifi, label: "Both online", value: "Yes", tone: "yes" as const },
+      { label: "Limit", value: "Unlimited size" },
+      { label: "Lifetime", value: "10 min room" },
     ],
   },
   {
@@ -127,10 +124,8 @@ const routes = [
     summary:
       "Short-lived text with a manual reveal gate so link preview bots never burn it.",
     specs: [
-      { icon: Layers, label: "Limit", value: "5,000 characters", tone: "neutral" as const },
-      { icon: Clock, label: "Lifetime", value: "5 min or 1 read", tone: "neutral" as const },
-      { icon: Database, label: "Storage", value: "Temporary metadata", tone: "neutral" as const },
-      { icon: WifiOff, label: "Both online", value: "No", tone: "no" as const },
+      { label: "Limit", value: "5,000 characters" },
+      { label: "Lifetime", value: "5 min or 1 read" },
     ],
   },
 ];
@@ -138,18 +133,42 @@ const routes = [
 const steps = [
   {
     num: "01",
-    title: "Add",
-    detail: "Pick files for Remote or P2P, or seal a short text note.",
+    icon: Upload,
+    title: "Add files or a note",
+    detail: "Drop up to 5 files for Remote, open a live P2P stream, or write a one-time note.",
   },
   {
     num: "02",
-    title: "Share code",
-    detail: "Send the 6-digit code, direct link, or QR to the recipient.",
+    icon: Share2,
+    title: "Share code, link, or QR",
+    detail: "Send the 6-digit code, direct URL, or scannable QR across any device.",
   },
   {
     num: "03",
-    title: "Claimed and deleted",
-    detail: "Once downloaded or expired, files and metadata are purged.",
+    icon: Trash2,
+    title: "Claimed and purged",
+    detail: "Once downloaded or expired, files and session metadata are deleted.",
+  },
+];
+
+const guarantees = [
+  {
+    icon: Database,
+    title: "What is stored",
+    detail:
+      "Remote drops store files and session metadata on Cloudinary until claimed or expired. Direct P2P stores only WebRTC handshake signals.",
+  },
+  {
+    icon: Clock,
+    title: "For how long",
+    detail:
+      "Remote drops expire in 7 minutes, secret notes in 5 minutes, and P2P rooms in 10 minutes.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Who can read it",
+    detail:
+      "Anyone with the 6-digit code or direct link. Downloads proxy through the server so storage URLs stay hidden.",
   },
 ];
 
@@ -180,25 +199,23 @@ export default function HomePage() {
   };
 
   return (
-    <div className="relative w-full space-y-16 sm:space-y-32">
-      <FileOrbitWheel />
-
+    <div className="panel-enter relative w-full space-y-16 sm:space-y-32">
       {/* Hero: Big typography + 3 compact 3D cards, 5-col Level-2 Console */}
       <section className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center pt-2 sm:pt-6">
         <div className="lg:col-span-7 space-y-8">
-          <div className="space-y-4">
-            <h1 className="text-[44px] sm:text-[64px] lg:text-[72px] font-bold leading-[1.03] tracking-[-0.035em] text-[var(--ink)]">
+          <div className="space-y-5">
+            <h1 className="text-[clamp(42px,6.2vw,76px)] font-semibold leading-[1.03] tracking-[-0.035em] text-[var(--ink)]">
               Send files. Share notes.
               <br />
               Then they&apos;re{" "}
               <span style={{ color: "var(--accent-text)" }}>gone.</span>
             </h1>
-            <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[var(--muted)] max-w-[46ch]">
-              Files are deleted after one claim or when the timer runs out. Stream live over WebRTC or use a 6-digit code.
+            <p className="text-[16px] sm:text-[18px] leading-[1.6] text-[var(--muted)] max-w-[48ch]">
+              Files are deleted after one claim or when the timer runs out. Stream live over WebRTC or hand off with a 6-digit code.
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 max-w-[560px]">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 sm:gap-3.5 max-w-[560px]">
             {quickCards.map((item) => {
               const Icon = item.icon;
               return (
@@ -238,21 +255,30 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Single Level 2 Console */}
-        <div className="lg:col-span-5 rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-6 shadow-[var(--shadow-2)]">
+        {/* Single Level 2 Console (Google Material 3 surface + sliding segmented pill) */}
+        <div className="lg:col-span-5 relative">
+          <FileOrbitWheel />
+          <div className="relative z-10 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-6 shadow-[var(--shadow-2)]">
           <div
             role="tablist"
             aria-label="Console mode"
-            className="grid grid-cols-2 p-1 rounded-[6px] bg-[var(--raised)] border border-[var(--hairline)]"
+            className="relative grid grid-cols-2 p-1 rounded-full bg-[var(--raised)] border border-[var(--hairline)]"
           >
+            {/* Sliding active pill */}
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[var(--bg)] shadow-[var(--shadow-1)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                tab === "receive" ? "translate-x-full" : "translate-x-0"
+              }`}
+            />
             <button
               type="button"
               role="tab"
               aria-selected={tab === "send"}
               onClick={() => setTab("send")}
-              className={`h-9 rounded-[4px] text-sm font-medium transition-colors duration-150 cursor-pointer ${
+              className={`relative z-10 h-9 rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer ${
                 tab === "send"
-                  ? "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-1)]"
+                  ? "text-[var(--ink)]"
                   : "text-[var(--muted)] hover:text-[var(--ink)]"
               }`}
             >
@@ -263,9 +289,9 @@ export default function HomePage() {
               role="tab"
               aria-selected={tab === "receive"}
               onClick={() => setTab("receive")}
-              className={`h-9 rounded-[4px] text-sm font-medium transition-colors duration-150 cursor-pointer ${
+              className={`relative z-10 h-9 rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer ${
                 tab === "receive"
-                  ? "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-1)]"
+                  ? "text-[var(--ink)]"
                   : "text-[var(--muted)] hover:text-[var(--ink)]"
               }`}
             >
@@ -274,9 +300,9 @@ export default function HomePage() {
           </div>
 
           {tab === "receive" ? (
-            <form onSubmit={handleReceive} className="space-y-4">
-              <div className="space-y-2">
-                <label className="block text-[13px] font-medium font-[family-name:var(--font-mono)] uppercase tracking-[0.08em] text-[var(--muted)]">
+            <form onSubmit={handleReceive} className="panel-enter space-y-4">
+              <div className="space-y-2.5">
+                <label className="block text-sm font-medium text-[var(--ink)]">
                   Enter 6-digit code
                 </label>
                 <CodeBoxes
@@ -298,36 +324,41 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={!canReceive}
-                className="btn-primary w-full h-12 text-sm cursor-pointer"
+                className={`w-full h-12 rounded-full text-sm font-semibold transition-[transform,background-color,color,opacity] duration-150 ${
+                  canReceive
+                    ? "brand-gradient-bg text-white shadow-[var(--shadow-1)] hover:opacity-95 active:translate-y-0.5 cursor-pointer"
+                    : "bg-[var(--raised)] text-[var(--muted)] border border-[var(--hairline)] cursor-not-allowed"
+                }`}
               >
                 {checking ? "Scanning code..." : "Scan & Receive"}
               </button>
             </form>
           ) : (
-            <div className="space-y-3">
+            <div className="panel-enter space-y-3">
               <Link
                 href="/upload?mode=remote"
-                className="btn-primary w-full h-12 text-sm flex items-center justify-center gap-2"
+                className="brand-gradient-bg w-full h-12 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2 shadow-[var(--shadow-1)] hover:opacity-95 transition-opacity"
               >
                 <span>Choose files (Remote drop)</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </Link>
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <Link
                   href="/upload?mode=p2p"
-                  className="h-11 rounded-[6px] border border-[var(--hairline)] bg-[var(--raised)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)] flex items-center justify-center transition-colors duration-150"
+                  className="h-11 rounded-full border border-[var(--hairline)] bg-[var(--bg)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent-text)] flex items-center justify-center transition-colors duration-150"
                 >
                   Direct P2P
                 </Link>
                 <Link
                   href="/message"
-                  className="h-11 rounded-[6px] border border-[var(--hairline)] bg-[var(--raised)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)] flex items-center justify-center transition-colors duration-150"
+                  className="h-11 rounded-full border border-[var(--hairline)] bg-[var(--bg)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent-text)] flex items-center justify-center transition-colors duration-150"
                 >
                   Secret note
                 </Link>
               </div>
             </div>
           )}
+          </div>
         </div>
       </section>
 
@@ -362,7 +393,7 @@ export default function HomePage() {
               />
 
               {/* Centered illustration overlapping the circle */}
-              <div className="relative z-10 pt-2 pb-1">
+              <div className="relative z-10 pt-2 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1">
                 <div className="scale-125">
                   <RouteIllustration kind={route.kind} />
                 </div>
@@ -381,20 +412,22 @@ export default function HomePage() {
                 </p>
               </div>
 
-              {/* Outlined CTA button with circular arrow badge */}
+              {/* Arrow starts left; on hover swaps smoothly to right end over text */}
               <span
-                className="relative z-10 mt-1 inline-flex items-center justify-between gap-4 pl-5 pr-1.5 py-1.5 rounded-full border text-sm font-semibold transition-colors duration-150"
+                className="relative z-10 mt-1 inline-flex items-center h-10 w-[206px] px-1.5 rounded-full border text-sm font-semibold overflow-hidden transition-colors duration-200"
                 style={{
                   borderColor: "var(--accent)",
                   color: "var(--accent-text)",
                 }}
               >
-                <span>{route.cta}</span>
                 <span
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-white transition-transform duration-150 group-hover:translate-x-0.5"
+                  className="absolute left-1.5 w-7 h-7 rounded-full flex items-center justify-center text-white transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[164px]"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <span className="w-full text-center pl-7 pr-2 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-5">
+                  {route.cta}
                 </span>
               </span>
             </Link>
@@ -402,48 +435,86 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Steps */}
+      {/* Steps: Google Material 3 tonal cards */}
       <section className="relative z-10 space-y-6">
-        <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.02em]">
-          How it works
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 border-t border-[var(--hairline)] pt-6">
-          {steps.map((s) => (
-            <div key={s.num} className="space-y-2">
-              <p
-                className="font-[family-name:var(--font-mono)] text-3xl font-semibold"
-                style={{ color: "var(--accent-text)" }}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.02em]">
+            How it <span style={{ color: "var(--accent-text)" }}>works</span>
+          </h2>
+          <p className="text-sm text-[var(--muted)] sm:border-l sm:border-[var(--hairline)] sm:pl-4">
+            Three steps from selection to automatic cleanup.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {steps.map((s) => {
+            const StepIcon = s.icon;
+            return (
+              <div
+                key={s.num}
+                className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-4 shadow-[var(--shadow-1)]"
               >
-                {s.num}
-              </p>
-              <h3 className="text-[18px] sm:text-[20px] font-semibold">{s.title}</h3>
-              <p className="text-[16px] leading-[1.6] text-[var(--muted)] max-w-[36ch]">
-                {s.detail}
-              </p>
-            </div>
-          ))}
+                <div className="flex items-center justify-between">
+                  <span
+                    className="inline-flex items-center justify-center h-8 px-3 rounded-full font-[family-name:var(--font-mono)] text-xs font-semibold"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      color: "var(--accent-text)",
+                    }}
+                  >
+                    {s.num}
+                  </span>
+                  <StepIcon
+                    className="w-4 h-4 text-[var(--muted)]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-[18px] font-semibold text-[var(--ink)]">
+                    {s.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[var(--muted)]">
+                    {s.detail}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Trust */}
-      <section className="relative z-10 border-t border-[var(--hairline)] pt-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-[var(--muted)]">
-        <div>
-          <p className="font-medium text-[var(--ink)]">What is stored</p>
-          <p className="mt-1 leading-relaxed">
-            Remote drops store files and session metadata on Cloudinary until claimed or expired. Direct P2P stores only WebRTC handshake signals.
-          </p>
-        </div>
-        <div>
-          <p className="font-medium text-[var(--ink)]">For how long</p>
-          <p className="mt-1 leading-relaxed">
-            Remote drops expire in 7 minutes, secret notes in 5 minutes, and P2P rooms in 10 minutes.
-          </p>
-        </div>
-        <div>
-          <p className="font-medium text-[var(--ink)]">Who can read it</p>
-          <p className="mt-1 leading-relaxed">
-            Anyone with the 6-digit code or direct link. Downloads proxy through the server so storage URLs stay hidden.
-          </p>
+      {/* Trust & Retention Band */}
+      <section className="relative z-10 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--shadow-1)]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 divide-y md:divide-y-0 md:divide-x divide-[var(--hairline)]">
+          {guarantees.map((g, idx) => {
+            const GIcon = g.icon;
+            return (
+              <div
+                key={g.title}
+                className={`space-y-2 ${
+                  idx === 0
+                    ? "pb-5 md:pb-0 md:pr-6"
+                    : idx === 1
+                      ? "py-5 md:py-0 md:px-6"
+                      : "pt-5 md:pt-0 md:pl-6"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <GIcon
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: "var(--accent-text)" }}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <p className="text-sm font-semibold text-[var(--ink)]">{g.title}</p>
+                </div>
+                <p className="text-sm leading-relaxed text-[var(--muted)]">
+                  {g.detail}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -483,7 +554,7 @@ export default function HomePage() {
         </div>
         <Link
           href="/upload?mode=remote"
-          className="relative z-10 h-11 px-7 rounded-full bg-white text-[#C2410C] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity shrink-0 shadow-sm"
+          className="relative z-10 h-11 px-7 rounded-full bg-white text-[#1A73E8] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity shrink-0 shadow-sm"
         >
           <span>Send files</span>
           <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />

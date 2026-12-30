@@ -5,8 +5,6 @@ import { UploadCloud } from "lucide-react";
 
 export function FileDropZone({
   onFilesAdded,
-  maxFiles = 5,
-  maxSizeMb = 60,
   subtitle,
   compact = false,
 }: {
@@ -49,11 +47,11 @@ export function FileDropZone({
         handleFiles(e.dataTransfer.files);
       }}
       className={`w-full ${
-        compact ? "min-h-[148px] p-4" : "min-h-[188px] p-6"
-      } rounded-[12px] border flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform duration-150 select-none ${
+        compact ? "min-h-[140px] p-6" : "min-h-[260px] p-8"
+      } rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-4 text-center cursor-pointer transition-[border-color,background-color,transform] duration-150 select-none ${
         dragging
-          ? "border-[var(--accent)] bg-[var(--raised)] -translate-y-0.5"
-          : "border-[var(--hairline)] bg-[var(--raised)] hover:border-[var(--input-border)]"
+          ? "border-[var(--accent)] bg-[var(--accent-soft)] -translate-y-0.5"
+          : "border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--input-border)]"
       }`}
     >
       <input
@@ -66,18 +64,26 @@ export function FileDropZone({
           e.target.value = "";
         }}
       />
-      <UploadCloud
-        className={`w-6 h-6 ${dragging ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}
-        strokeWidth={1.5}
-        aria-hidden="true"
-      />
+
+      <div
+        className={`w-14 h-14 rounded-full flex items-center justify-center transition-[transform,colors] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          dragging ? "scale-110" : "scale-100"
+        }`}
+        style={{
+          backgroundColor: "var(--accent-soft)",
+          color: "var(--accent-text)",
+        }}
+      >
+        <UploadCloud className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
+      </div>
+
       <div className="space-y-1">
-        <p className="text-sm font-medium text-[var(--ink)]">
-          {dragging ? "Release to add files" : "Drop files here or choose files"}
+        <p className="text-base font-semibold text-[var(--ink)]">
+          {dragging ? "Release to add files" : "Drop files here or browse"}
         </p>
-        <p className="text-[13px] text-[var(--muted)]">
-          {subtitle || `Up to ${maxFiles} files, ${maxSizeMb} MB each`}
-        </p>
+        {subtitle && (
+          <p className="text-sm text-[var(--muted)]">{subtitle}</p>
+        )}
       </div>
     </div>
   );

@@ -2,8 +2,9 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { FileTileGrid } from "@/components/FileTileGrid";
+import { ToolHeader } from "@/components/ToolHeader";
 
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -177,27 +178,15 @@ export default function P2PReceivePage({
 
   return (
     <div data-tool="p2p" className="panel-enter relative w-full space-y-8">
-      <div className="relative overflow-hidden flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5 pt-2">
-        <span className="decor-word" aria-hidden="true">
-          DIRECT
-        </span>
-        <div className="relative z-10 flex items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            <span>Back</span>
-          </Link>
-          <span className="text-[var(--hairline)]">/</span>
-          <h1 className="text-[32px] sm:text-[48px] font-bold tracking-[-0.025em]">
-            Direct P2P
-          </h1>
-        </div>
-        <span className="relative z-10 font-[family-name:var(--font-mono)] text-[13px] text-[var(--muted)]">
-          ROOM {code}
-        </span>
-      </div>
+      <ToolHeader
+        title="Direct P2P"
+        decor="DIRECT"
+        right={
+          <span className="font-[family-name:var(--font-mono)] text-[13px] text-[var(--muted)]">
+            ROOM {code}
+          </span>
+        }
+      />
 
       <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-5 shadow-[var(--shadow-1)]">

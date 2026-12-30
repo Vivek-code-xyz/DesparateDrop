@@ -31,21 +31,15 @@ export function CodeBoxes({
   };
 
   return (
-    <div
-      className="relative p-2 rounded-[10px] border border-[var(--hairline)] bg-[var(--raised)] overflow-hidden"
-      style={{
-        boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.28)",
-      }}
-    >
-      {/* 3D scanner beam */}
+    <div className="relative p-2.5 rounded-2xl border border-[var(--hairline)] bg-[var(--raised)] overflow-hidden">
       {(scanning || value.length === 6) && (
         <div
           aria-hidden="true"
           className="scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/5"
           style={{
             background:
-              "linear-gradient(90deg, transparent, var(--accent), transparent)",
-            opacity: scanning ? 0.35 : 0.16,
+              "linear-gradient(90deg, transparent, var(--accent-text), transparent)",
+            opacity: scanning ? 0.35 : 0.18,
           }}
         />
       )}
@@ -91,15 +85,12 @@ export function CodeBoxes({
               }}
               style={{
                 transform: filled ? "translateY(-1px)" : "translateY(0)",
-                boxShadow: filled
-                  ? "0 3px 0 var(--accent-edge)"
-                  : "0 3px 0 var(--hairline)",
               }}
-              className={`h-13 sm:h-14 w-full rounded-[6px] border text-center text-xl sm:text-2xl font-semibold font-[family-name:var(--font-mono)] outline-none transition-transform duration-150 tabular-nums ${
+              className={`h-12 sm:h-14 w-full rounded-xl border text-center text-lg sm:text-2xl font-semibold font-[family-name:var(--font-mono)] outline-none transition-[transform,border-color,background-color] duration-150 tabular-nums ${
                 filled
-                  ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--ink)]"
-                  : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--ink)]"
-              } focus:border-[var(--accent)]`}
+                  ? "border-[var(--accent-text)] bg-[var(--bg)] text-[var(--ink)] shadow-[var(--shadow-1)]"
+                  : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--input-border)]"
+              } focus:border-[var(--accent-text)]`}
             />
           );
         })}

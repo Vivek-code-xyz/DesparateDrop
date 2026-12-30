@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { FileTileGrid } from "@/components/FileTileGrid";
+import { ToolHeader } from "@/components/ToolHeader";
 
 interface SessionFile {
   originalName: string;
@@ -160,30 +161,16 @@ export function FileReceiver({ id, code }: { id?: string; code?: string }) {
 
   return (
     <div data-tool="receive" className="panel-enter relative w-full space-y-8">
-      <div className="relative overflow-hidden flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5 pt-2">
-        <span className="decor-word" aria-hidden="true">
-          RECEIVE
-        </span>
-        <div className="relative z-10 flex items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            <span>Back</span>
-          </Link>
-          <span className="text-[var(--hairline)]">/</span>
-          <h1 className="text-[32px] sm:text-[48px] font-bold tracking-[-0.025em]">
-            Claim files
-          </h1>
-        </div>
-        <div className="relative z-10">
+      <ToolHeader
+        title="Claim files"
+        decor="RECEIVE"
+        right={
           <CountdownTimer
             expiresAt={session.expiresAt}
             onExpire={() => setError("This drop has expired.")}
           />
-        </div>
-      </div>
+        }
+      />
 
       <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-4 shadow-[var(--shadow-1)]">

@@ -9,7 +9,7 @@ export function isCloudinaryConfigured(): boolean {
 }
 
 export function getCloudinaryFolder(): string {
-  return process.env.CLOUDINARY_FOLDER || "droprouter";
+  return process.env.CLOUDINARY_FOLDER || "desperatedrop";
 }
 
 export function getCloudinary() {
