@@ -40,8 +40,25 @@ function waitForIceGathering(pc: RTCPeerConnection, timeoutMs = 1500): Promise<v
 }
 
 type Mode = "remote" | "p2p";
-type P2PStage = "Waiting" | "Connecting" | "Connected" | "Transferring" | "Done";
+type P2PStage =
+  | "Waiting"
+  | "Connecting"
+  | "Connected"
+  | "Relaying"
+  | "Transferring"
+  | "Done";
 type FileState = "queued" | "active" | "done";
+
+const RELAY_CHUNK_SIZE = 512 * 1024; // 512 KB chunks for firewall-safe HTTP relay
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
 
 function UploadWorkbench() {
   const searchParams = useSearchParams();
@@ -71,6 +88,7 @@ function UploadWorkbench() {
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const pollRef = useRef<number | null>(null);
+  const relayStartedRef = useRef(false);
 
   const cleanupP2P = (codeToDelete?: string) => {
     if (pollRef.current) {
@@ -297,8 +315,65 @@ function UploadWorkbench() {
     setP2PStage("Done");
   };
 
+  // Firewall/NAT fallback: stream 512 KB chunks through /api/p2p/relay
+  const streamFilesViaRelay = async (roomCode: string, filesToSend: File[]) => {
+    if (relayStartedRef.current) return;
+    relayStartedRef.current = true;
+    if (pollRef.current) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+    pcRef.current?.close();
+    pcRef.current = null;
+
+    setError(null);
+    setP2PStage("Relaying");
+    const totalBytes = filesToSend.reduce((sum, f) => sum + f.size, 0) || 1;
+    let sentBytes = 0;
+
+    try {
+      for (let i = 0; i < filesToSend.length; i += 1) {
+        const file = filesToSend[i];
+        setFileStates((prev) => prev.map((s, idx) => (idx === i ? "active" : s)));
+        const totalChunks = Math.max(1, Math.ceil(file.size / RELAY_CHUNK_SIZE));
+
+        for (let c = 0; c < totalChunks; c += 1) {
+          const start = c * RELAY_CHUNK_SIZE;
+          const end = Math.min(file.size, start + RELAY_CHUNK_SIZE);
+          const buf = await file.slice(start, end).arrayBuffer();
+          const res = await fetch("/api/p2p/relay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: roomCode,
+              fileIndex: i,
+              chunkIndex: c,
+              totalChunks,
+              name: file.name,
+              size: file.size,
+              mimeType: file.type || "application/octet-stream",
+              data: arrayBufferToBase64(buf),
+            }),
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData?.error || "Relay transfer failed.");
+          }
+          sentBytes += buf.byteLength;
+          setP2PProgress(Math.min(100, Math.round((sentBytes / totalBytes) * 100)));
+        }
+        setFileStates((prev) => prev.map((s, idx) => (idx === i ? "done" : s)));
+      }
+      setP2PProgress(100);
+      setP2PStage("Done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Relay transfer failed.");
+    }
+  };
+
   const handleStartP2P = async () => {
     if (files.length === 0) return;
+    relayStartedRef.current = false;
     setError(null);
     setP2PStage("Waiting");
     setP2PProgress(0);
@@ -312,6 +387,7 @@ function UploadWorkbench() {
       let roomCode = "";
       let appliedAnswer = false;
       let appliedReceiverCandidates = 0;
+      let connectTimeout: number | null = null;
 
       pc.onicecandidate = (ev) => {
         if (!ev.candidate) return;
@@ -328,13 +404,14 @@ function UploadWorkbench() {
       };
 
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed") {
-          cleanupP2P();
-          setError("Peer connection failed (firewall/NAT). Try again or use Remote drop.");
+        if (pc.connectionState === "failed" && roomCode && !relayStartedRef.current) {
+          if (connectTimeout) window.clearTimeout(connectTimeout);
+          streamFilesViaRelay(roomCode, files);
         }
       };
 
       channel.onopen = () => {
+        if (connectTimeout) window.clearTimeout(connectTimeout);
         if (pollRef.current) {
           window.clearInterval(pollRef.current);
           pollRef.current = null;
@@ -385,6 +462,12 @@ function UploadWorkbench() {
             appliedAnswer = true;
             setP2PStage("Connecting");
             await pc.setRemoteDescription(new RTCSessionDescription(room.answer));
+            // If direct WebRTC doesn't open within 6s (NAT/firewall), switch to backend relay
+            connectTimeout = window.setTimeout(() => {
+              if (channel.readyState !== "open" && !relayStartedRef.current) {
+                streamFilesViaRelay(roomCode, files);
+              }
+            }, 6000);
           }
 
           if (Array.isArray(room.receiverCandidates)) {
@@ -404,7 +487,14 @@ function UploadWorkbench() {
     }
   };
 
-  const stages: P2PStage[] = ["Waiting", "Connecting", "Connected", "Transferring", "Done"];
+  const stages: P2PStage[] = [
+    "Waiting",
+    "Connecting",
+    "Connected",
+    "Relaying",
+    "Transferring",
+    "Done",
+  ];
   const activePercent = mode === "remote" ? uploadProgress : p2pProgress;
 
   return (
